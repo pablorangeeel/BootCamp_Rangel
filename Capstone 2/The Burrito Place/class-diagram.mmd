@@ -1,0 +1,108 @@
+classDiagram
+    direction TB
+
+    class Priceable {
+        <<interface>>
+        +getPrice() double
+        +getDescription() String
+    }
+
+    class Size {
+        <<enumeration>>
+        SMALL
+        MEDIUM
+        LARGE
+    }
+
+    class Burrito {
+        -Size size
+        -String tortillaType
+        -List~ToppingChoice~ toppings
+        -boolean dorado
+        +addTopping(Topping, boolean extra)
+        +getPrice() double
+        +getDescription() String
+    }
+
+    class SignatureBurrito {
+        -String name
+        +loadDefaultToppings()
+    }
+
+    class Topping {
+        <<abstract>>
+        -String name
+        +getPrice(Size, boolean extra)* double
+    }
+
+    class MeatTopping
+    class PremiumTopping
+    class RegularTopping
+    class Sauce
+
+    class ToppingChoice {
+        -Topping topping
+        -boolean extra
+    }
+
+    class Drink {
+        -Size size
+        -String flavor
+        +getPrice() double
+    }
+
+    class Side {
+        -String name
+        +getPrice() double
+    }
+
+    class Order {
+        -List~Priceable~ items
+        -LocalDateTime orderTime
+        +addItem(Priceable)
+        +getTotal() double
+        +isValid() boolean
+        +getDetails() String
+    }
+
+    class ReceiptWriter {
+        +save(Order)
+    }
+
+    class Menu {
+        +getTortillaTypes() List
+        +getMeats() List
+        +getPremiumToppings() List
+        +getRegularToppings() List
+        +getSauces() List
+        +getDrinkFlavors() List
+        +getSides() List
+    }
+
+    class UserInterface {
+        +start()
+        -homeScreen()
+        -orderScreen()
+        -addItemScreen()
+        -addDrinkScreen()
+        -addSideScreen()
+        -checkoutScreen()
+    }
+
+    Priceable <|.. Burrito
+    Priceable <|.. Drink
+    Priceable <|.. Side
+    Burrito <|-- SignatureBurrito
+    Topping <|-- MeatTopping
+    Topping <|-- PremiumTopping
+    Topping <|-- RegularTopping
+    Topping <|-- Sauce
+    Burrito "1" o-- "*" ToppingChoice
+    ToppingChoice --> Topping
+    Burrito --> Size
+    Drink --> Size
+    Order "1" o-- "*" Priceable
+    UserInterface --> Order
+    UserInterface --> Menu
+    UserInterface --> ReceiptWriter
+    ReceiptWriter --> Order

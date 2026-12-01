@@ -21,6 +21,12 @@ public class Burrito implements Priceable {
         toppings.add(new ToppingChoice(topping, extra));
     }
 
+    // Removes a topping by name (used when customizing a signature burrito).
+    // Returns true if something was removed.
+    public boolean removeTopping(String toppingName) {
+        return toppings.removeIf(choice -> choice.getTopping().getName().equalsIgnoreCase(toppingName));
+    }
+
     public Size getSize() {
         return size;
     }

@@ -72,11 +72,148 @@ public class UserInterface {
     }
 
     // ========================================================
-    // PART 2: add burrito (coming next)
+    // PART 2: add burrito
     // ========================================================
 
+    // Lets the customer build their own burrito or start from a signature one.
     private void addItemScreen() {
-        System.out.println("(Add Burrito - coming in part 2)");
+        System.out.println();
+        System.out.println("----------- ADD BURRITO -----------");
+        System.out.println("1) Build Your Own");
+        System.out.println("2) Signature Burrito");
+        System.out.println("0) Back");
+
+        int choice = readInt("Choose an option: ", 0, 2);
+        Burrito burrito;
+        if (choice == 1) {
+            burrito = buildYourOwn();
+        } else if (choice == 2) {
+            burrito = chooseSignature();
+        } else {
+            return;
+        }
+
+        // Show the finished burrito and let them confirm before it goes on the order.
+        System.out.println();
+        System.out.println(burrito.getDescription());
+        if (readYesNo("Add this burrito to your order?")) {
+            currentOrder.addItem(burrito);
+            System.out.println("Burrito added!");
+        } else {
+            System.out.println("Burrito discarded.");
+        }
+    }
+
+    // Walks through every step: tortilla, size, meats, premium, regular, sauces, Dorado.
+    private Burrito buildYourOwn() {
+        String tortilla = chooseFromList("Choose your tortilla", Menu.getTortillaTypes());
+        Size size = chooseSize();
+
+        Burrito burrito = new Burrito(size, tortilla);
+        pickToppings(burrito, ToppingType.MEAT, "Meats (premium)", true);
+        pickToppings(burrito, ToppingType.PREMIUM, "Premium toppings", true);
+        pickToppings(burrito, ToppingType.REGULAR, "Regular toppings (included)", true);
+        pickToppings(burrito, ToppingType.SAUCE, "Sauces (included)", false);
+
+        burrito.setDorado(readYesNo("Make it Dorado (griddled crispy)?"));
+        return burrito;
+    }
+
+    // Shows Mini / Regular / Grande with their prices and returns the Size picked.
+    private Size chooseSize() {
+        Size[] sizes = Size.values(); // SMALL, MEDIUM, LARGE
+        System.out.println("Choose your size:");
+        for (int i = 0; i < sizes.length; i++) {
+            System.out.printf("  %d) %s - $%.2f%n",
+                    i + 1, sizes[i].getBurritoName(), sizes[i].getBurritoPrice());
+        }
+        int choice = readInt("Choose: ", 1, sizes.length);
+        return sizes[choice - 1];
+    }
+
+    // Lets the customer add as many toppings of one type as they want. 0 = done.
+    // Prices shown match the burrito's size, so the customer sees what they'll pay.
+    private void pickToppings(Burrito burrito, ToppingType type, String title, boolean askExtra) {
+        List<Topping> options = Menu.getToppingsByType(type);
+
+        while (true) {
+            System.out.println();
+            System.out.println(title + ":");
+            for (int i = 0; i < options.size(); i++) {
+                Topping topping = options.get(i);
+                double price = topping.getPrice(burrito.getSize(), false);
+                if (price > 0) {
+                    System.out.printf("  %d) %s (+$%.2f)%n", i + 1, topping.getName(), price);
+                } else {
+                    System.out.printf("  %d) %s%n", i + 1, topping.getName());
+                }
+            }
+            System.out.println("  0) Done");
+
+            int choice = readInt("Add a topping: ", 0, options.size());
+            if (choice == 0) {
+                return;
+            }
+
+            Topping picked = options.get(choice - 1);
+            boolean extra = askExtra && readYesNo("Extra " + picked.getName() + "?");
+            burrito.addTopping(picked, extra);
+            System.out.println("Added " + (extra ? "extra " : "") + picked.getName() + ".");
+        }
+    }
+
+    // Picks one of the three signature burritos, then lets the customer customize it.
+    private Burrito chooseSignature() {
+        System.out.println();
+        System.out.println("Signature Burritos (Regular size):");
+        System.out.println("1) Birria Especial");
+        System.out.println("2) Al Pastor Clasico");
+        System.out.println("3) Chorizo Loco");
+
+        int choice = readInt("Choose: ", 1, 3);
+        SignatureBurrito burrito = switch (choice) {
+            case 1 -> SignatureBurrito.buildBirriaSpecial();
+            case 2 -> SignatureBurrito.buildAlPastorClasico();
+            default -> SignatureBurrito.buildChorizoLoco();
+        };
+
+        customizeScreen(burrito);
+        return burrito;
+    }
+
+    // Add/remove toppings or flip Dorado until the customer is happy.
+    private void customizeScreen(Burrito burrito) {
+        while (true) {
+            System.out.println();
+            System.out.println(burrito.getDescription());
+            System.out.println("1) Add a topping");
+            System.out.println("2) Remove a topping");
+            System.out.println("3) " + (burrito.isDorado() ? "Remove Dorado" : "Make it Dorado"));
+            System.out.println("0) Done customizing");
+
+            int choice = readInt("Choose an option: ", 0, 3);
+            switch (choice) {
+                case 1 -> {
+                    ToppingType type = chooseFromList("Which kind of topping",
+                            List.of(ToppingType.values()));
+                    pickToppings(burrito, type, type + " toppings", type != ToppingType.SAUCE);
+                }
+                case 2 -> {
+                    if (burrito.getToppings().isEmpty()) {
+                        System.out.println("There are no toppings to remove.");
+                    } else {
+                        ToppingChoice toRemove = chooseFromList("Remove which topping",
+                                burrito.getToppings());
+                        burrito.removeTopping(toRemove.getTopping().getName());
+                        System.out.println("Removed " + toRemove.getTopping().getName() + ".");
+                    }
+                }
+                case 3 -> burrito.setDorado(!burrito.isDorado());
+                case 0 -> {
+                    return;
+                }
+            }
+        }
     }
 
     // ========================================================

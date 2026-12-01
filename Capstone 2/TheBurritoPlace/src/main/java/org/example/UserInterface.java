@@ -217,15 +217,42 @@ public class UserInterface {
     }
 
     // ========================================================
-    // PART 3: drinks and sides (coming soon)
+    // PART 3: drinks and sides
     // ========================================================
 
+    // Flavor, then size, then it goes on the order.
     private void addDrinkScreen() {
-        System.out.println("(Add Drink - coming in part 3)");
+        System.out.println();
+        System.out.println("----------- ADD DRINK -----------");
+        String flavor = chooseFromList("Choose a flavor", Menu.getDrinkFlavors());
+        Size size = chooseDrinkSize();
+
+        Drink drink = new Drink(size, flavor);
+        currentOrder.addItem(drink);
+        System.out.println("Added: " + drink.getDescription());
     }
 
+    // Same idea as chooseSize(), but shows Small / Medium / Large and drink prices.
+    private Size chooseDrinkSize() {
+        Size[] sizes = Size.values();
+        System.out.println("Choose your size:");
+        for (int i = 0; i < sizes.length; i++) {
+            System.out.printf("  %d) %s - $%.2f%n",
+                    i + 1, sizes[i].getDrinkName(), sizes[i].getDrinkPrice());
+        }
+        int choice = readInt("Choose: ", 1, sizes.length);
+        return sizes[choice - 1];
+    }
+
+    // Every side is $1.50, so it's just one pick.
     private void addSideScreen() {
-        System.out.println("(Add Side - coming in part 3)");
+        System.out.println();
+        System.out.println("----------- ADD MAIN SIDE -----------");
+        String name = chooseFromList("Main sides ($1.50 each)", Menu.getSides());
+
+        Side side = new Side(name);
+        currentOrder.addItem(side);
+        System.out.println("Added: " + side.getDescription());
     }
 
     // ========================================================

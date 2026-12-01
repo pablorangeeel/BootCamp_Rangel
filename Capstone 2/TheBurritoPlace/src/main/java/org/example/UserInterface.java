@@ -256,13 +256,47 @@ public class UserInterface {
     }
 
     // ========================================================
-    // PART 4: checkout (coming soon)
+    // PART 4: checkout
     // Returns true when the order is done and we should go back home.
+    // Returns false to go back to the order screen and keep adding items.
     // ========================================================
 
     private boolean checkoutScreen() {
-        System.out.println("(Checkout - coming in part 4)");
-        return false;
+        // Rule check first: an empty order can't be checked out.
+        if (!currentOrder.isValid()) {
+            System.out.println();
+            System.out.println("Your order is empty. Add a burrito, drink or side first.");
+            return false;
+        }
+
+        System.out.println();
+        System.out.println("=============== CHECKOUT ===============");
+        System.out.println(currentOrder.getDetails());
+        System.out.println("========================================");
+        System.out.println("1) Confirm");
+        System.out.println("2) Keep Ordering");
+        System.out.println("0) Cancel Order");
+
+        int choice = readInt("Choose an option: ", 0, 2);
+        switch (choice) {
+            case 1 -> {
+                if (receiptWriter.save(currentOrder)) {
+                    System.out.println("Order confirmed! Your receipt was saved.");
+                } else {
+                    System.out.println("Order confirmed, but the receipt could not be saved.");
+                }
+                currentOrder = null;
+                return true;
+            }
+            case 0 -> {
+                System.out.println("Order canceled.");
+                currentOrder = null;
+                return true;
+            }
+            default -> {
+                return false; // 2: back to the order screen
+            }
+        }
     }
 
     // ========================================================

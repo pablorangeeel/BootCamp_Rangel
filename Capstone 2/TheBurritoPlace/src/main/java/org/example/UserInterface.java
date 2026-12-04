@@ -3,8 +3,11 @@ package org.example;
 import java.util.List;
 import java.util.Scanner;
 
+import static org.example.ConsoleStyle.*;
+
 // The console screens. This class only asks questions and prints things;
 // all the real work (prices, rules, saving) lives in the other classes.
+// Colors and layout helpers come from ConsoleStyle.
 public class UserInterface {
     private final Scanner scanner = new Scanner(System.in);
     private final ReceiptWriter receiptWriter = new ReceiptWriter();
@@ -16,18 +19,20 @@ public class UserInterface {
 
     public void start() {
         homeScreen();
-        System.out.println("Thanks for visiting The Burrito Place. Everything is fine.");
+        System.out.println();
+        System.out.println(MAGENTA + BOLD + "  Thanks for visiting The Burrito Place. Everything is fine." + RESET);
+        System.out.println();
     }
 
     // Keeps running until the user picks 0.
     private void homeScreen() {
         while (true) {
             System.out.println();
-            System.out.println("========================================");
-            System.out.println("           THE BURRITO PLACE");
-            System.out.println("========================================");
-            System.out.println("1) New Order");
-            System.out.println("0) Exit");
+            title("THE BURRITO PLACE");
+            System.out.println(DIM + "        Handmade burritos, made your way" + RESET);
+            System.out.println();
+            option(1, "New Order");
+            option(0, "Exit");
 
             int choice = readInt("Choose an option: ", 0, 1);
             if (choice == 0) {
@@ -42,15 +47,15 @@ public class UserInterface {
     // Loops until the order is checked out or canceled, then goes back home.
     private void orderScreen() {
         while (true) {
+            section("YOUR ORDER");
+            System.out.println("  Items: " + BOLD + currentOrder.getItems().size() + RESET
+                    + "    Total so far: " + GREEN + BOLD + money(currentOrder.getTotal()) + RESET);
             System.out.println();
-            System.out.println("----------- YOUR ORDER -----------");
-            System.out.printf("Items: %d   Total so far: $%.2f%n",
-                    currentOrder.getItems().size(), currentOrder.getTotal());
-            System.out.println("1) Add Burrito");
-            System.out.println("2) Add Drink");
-            System.out.println("3) Add Main Side");
-            System.out.println("4) Checkout");
-            System.out.println("0) Cancel Order");
+            option(1, "Add Burrito");
+            option(2, "Add Drink");
+            option(3, "Add Main Side");
+            option(4, "Checkout");
+            option(0, "Cancel Order");
 
             int choice = readInt("Choose an option: ", 0, 4);
             switch (choice) {
@@ -63,7 +68,7 @@ public class UserInterface {
                     }
                 }
                 case 0 -> {
-                    System.out.println("Order canceled.");
+                    warning("Order canceled.");
                     currentOrder = null;
                     return;
                 }
@@ -77,11 +82,10 @@ public class UserInterface {
 
     // Lets the customer build their own burrito or start from a signature one.
     private void addItemScreen() {
-        System.out.println();
-        System.out.println("----------- ADD BURRITO -----------");
-        System.out.println("1) Build Your Own");
-        System.out.println("2) Signature Burrito");
-        System.out.println("0) Back");
+        section("ADD BURRITO");
+        option(1, "Build Your Own");
+        option(2, "Signature Burrito");
+        option(0, "Back");
 
         int choice = readInt("Choose an option: ", 0, 2);
         Burrito burrito;
@@ -94,18 +98,20 @@ public class UserInterface {
         }
 
         // Show the finished burrito and let them confirm before it goes on the order.
+        section("YOUR BURRITO");
+        highlight(burrito.getDescription());
         System.out.println();
-        System.out.println(burrito.getDescription());
         if (readYesNo("Add this burrito to your order?")) {
             currentOrder.addItem(burrito);
-            System.out.println("Burrito added!");
+            success("Burrito added!");
         } else {
-            System.out.println("Burrito discarded.");
+            warning("Burrito discarded.");
         }
     }
 
     // Walks through every step: tortilla, size, meats, premium, regular, sauces, Dorado.
     private Burrito buildYourOwn() {
+        section("BUILD YOUR OWN");
         String tortilla = chooseFromList("Choose your tortilla", Menu.getTortillaTypes());
         Size size = chooseSize();
 
@@ -115,6 +121,7 @@ public class UserInterface {
         pickToppings(burrito, ToppingType.REGULAR, "Regular toppings (included)", true);
         pickToppings(burrito, ToppingType.SAUCE, "Sauces (included)", false);
 
+        System.out.println();
         burrito.setDorado(readYesNo("Make it Dorado (griddled crispy)?"));
         return burrito;
     }
@@ -122,10 +129,10 @@ public class UserInterface {
     // Shows Mini / Regular / Grande with their prices and returns the Size picked.
     private Size chooseSize() {
         Size[] sizes = Size.values(); // SMALL, MEDIUM, LARGE
-        System.out.println("Choose your size:");
+        System.out.println();
+        System.out.println(BOLD + "Choose your size:" + RESET);
         for (int i = 0; i < sizes.length; i++) {
-            System.out.printf("  %d) %s - $%.2f%n",
-                    i + 1, sizes[i].getBurritoName(), sizes[i].getBurritoPrice());
+            option(i + 1, sizes[i].getBurritoName(), money(sizes[i].getBurritoPrice()));
         }
         int choice = readInt("Choose: ", 1, sizes.length);
         return sizes[choice - 1];
@@ -138,17 +145,17 @@ public class UserInterface {
 
         while (true) {
             System.out.println();
-            System.out.println(title + ":");
+            System.out.println(BOLD + title + ":" + RESET);
             for (int i = 0; i < options.size(); i++) {
                 Topping topping = options.get(i);
                 double price = topping.getPrice(burrito.getSize(), false);
                 if (price > 0) {
-                    System.out.printf("  %d) %s (+$%.2f)%n", i + 1, topping.getName(), price);
+                    option(i + 1, topping.getName(), "+" + money(price));
                 } else {
-                    System.out.printf("  %d) %s%n", i + 1, topping.getName());
+                    option(i + 1, topping.getName());
                 }
             }
-            System.out.println("  0) Done");
+            option(0, DIM + "Done" + RESET);
 
             int choice = readInt("Add a topping: ", 0, options.size());
             if (choice == 0) {
@@ -158,17 +165,17 @@ public class UserInterface {
             Topping picked = options.get(choice - 1);
             boolean extra = askExtra && readYesNo("Extra " + picked.getName() + "?");
             burrito.addTopping(picked, extra);
-            System.out.println("Added " + (extra ? "extra " : "") + picked.getName() + ".");
+            success("Added " + (extra ? "extra " : "") + picked.getName() + ".");
         }
     }
 
     // Picks one of the three signature burritos, then lets the customer customize it.
     private Burrito chooseSignature() {
-        System.out.println();
-        System.out.println("Signature Burritos (Regular size):");
-        System.out.println("1) Birria Especial");
-        System.out.println("2) Al Pastor Clasico");
-        System.out.println("3) Chorizo Loco");
+        section("SIGNATURE BURRITOS");
+        System.out.println(DIM + "  All signature burritos come in Regular size." + RESET);
+        option(1, "Birria Especial");
+        option(2, "Al Pastor Clasico");
+        option(3, "Chorizo Loco");
 
         int choice = readInt("Choose: ", 1, 3);
         SignatureBurrito burrito = switch (choice) {
@@ -184,12 +191,13 @@ public class UserInterface {
     // Add/remove toppings or flip Dorado until the customer is happy.
     private void customizeScreen(Burrito burrito) {
         while (true) {
+            section("CUSTOMIZE");
+            highlight(burrito.getDescription());
             System.out.println();
-            System.out.println(burrito.getDescription());
-            System.out.println("1) Add a topping");
-            System.out.println("2) Remove a topping");
-            System.out.println("3) " + (burrito.isDorado() ? "Remove Dorado" : "Make it Dorado"));
-            System.out.println("0) Done customizing");
+            option(1, "Add a topping");
+            option(2, "Remove a topping");
+            option(3, burrito.isDorado() ? "Remove Dorado" : "Make it Dorado");
+            option(0, "Done customizing");
 
             int choice = readInt("Choose an option: ", 0, 3);
             switch (choice) {
@@ -200,15 +208,18 @@ public class UserInterface {
                 }
                 case 2 -> {
                     if (burrito.getToppings().isEmpty()) {
-                        System.out.println("There are no toppings to remove.");
+                        warning("There are no toppings to remove.");
                     } else {
                         ToppingChoice toRemove = chooseFromList("Remove which topping",
                                 burrito.getToppings());
                         burrito.removeTopping(toRemove.getTopping().getName());
-                        System.out.println("Removed " + toRemove.getTopping().getName() + ".");
+                        success("Removed " + toRemove.getTopping().getName() + ".");
                     }
                 }
-                case 3 -> burrito.setDorado(!burrito.isDorado());
+                case 3 -> {
+                    burrito.setDorado(!burrito.isDorado());
+                    success(burrito.isDorado() ? "Made it Dorado." : "Dorado removed.");
+                }
                 case 0 -> {
                     return;
                 }
@@ -222,23 +233,22 @@ public class UserInterface {
 
     // Flavor, then size, then it goes on the order.
     private void addDrinkScreen() {
-        System.out.println();
-        System.out.println("----------- ADD DRINK -----------");
+        section("ADD DRINK");
         String flavor = chooseFromList("Choose a flavor", Menu.getDrinkFlavors());
         Size size = chooseDrinkSize();
 
         Drink drink = new Drink(size, flavor);
         currentOrder.addItem(drink);
-        System.out.println("Added: " + drink.getDescription());
+        success("Added: " + drink.getDescription());
     }
 
     // Same idea as chooseSize(), but shows Small / Medium / Large and drink prices.
     private Size chooseDrinkSize() {
         Size[] sizes = Size.values();
-        System.out.println("Choose your size:");
+        System.out.println();
+        System.out.println(BOLD + "Choose your size:" + RESET);
         for (int i = 0; i < sizes.length; i++) {
-            System.out.printf("  %d) %s - $%.2f%n",
-                    i + 1, sizes[i].getDrinkName(), sizes[i].getDrinkPrice());
+            option(i + 1, sizes[i].getDrinkName(), money(sizes[i].getDrinkPrice()));
         }
         int choice = readInt("Choose: ", 1, sizes.length);
         return sizes[choice - 1];
@@ -246,13 +256,13 @@ public class UserInterface {
 
     // Every side is $1.50, so it's just one pick.
     private void addSideScreen() {
-        System.out.println();
-        System.out.println("----------- ADD MAIN SIDE -----------");
-        String name = chooseFromList("Main sides ($1.50 each)", Menu.getSides());
+        section("ADD MAIN SIDE");
+        String name = chooseFromList("Main sides (" + GREEN + "$1.50" + RESET + BOLD + " each)",
+                Menu.getSides());
 
         Side side = new Side(name);
         currentOrder.addItem(side);
-        System.out.println("Added: " + side.getDescription());
+        success("Added: " + side.getDescription());
     }
 
     // ========================================================
@@ -265,31 +275,38 @@ public class UserInterface {
         // Rule check first: an empty order can't be checked out.
         if (!currentOrder.isValid()) {
             System.out.println();
-            System.out.println("Your order is empty. Add a burrito, drink or side first.");
+            error("Your order is empty. Add a burrito, drink or side first.");
             return false;
         }
 
         System.out.println();
-        System.out.println("=============== CHECKOUT ===============");
-        System.out.println(currentOrder.getDetails());
-        System.out.println("========================================");
-        System.out.println("1) Confirm");
-        System.out.println("2) Keep Ordering");
-        System.out.println("0) Cancel Order");
+        title("CHECKOUT");
+        printOrderDetails();
+        divider();
+        option(1, GREEN + "Confirm" + RESET);
+        option(2, "Keep Ordering");
+        option(0, RED + "Cancel Order" + RESET);
 
         int choice = readInt("Choose an option: ", 0, 2);
         switch (choice) {
             case 1 -> {
-                if (receiptWriter.save(currentOrder)) {
-                    System.out.println("Order confirmed! Your receipt was saved.");
+                System.out.println();
+                loadingDots("Sending order to the kitchen", 8, 150);
+                boolean saved = receiptWriter.save(currentOrder);
+                if (saved) {
+                    loadingDots("Printing receipt", 12, 200);
+                }
+                System.out.println();
+                if (saved) {
+                    success("Order confirmed! Your receipt was saved.");
                 } else {
-                    System.out.println("Order confirmed, but the receipt could not be saved.");
+                    warning("Order confirmed, but the receipt could not be saved.");
                 }
                 currentOrder = null;
                 return true;
             }
             case 0 -> {
-                System.out.println("Order canceled.");
+                warning("Order canceled.");
                 currentOrder = null;
                 return true;
             }
@@ -299,14 +316,30 @@ public class UserInterface {
         }
     }
 
+    // Prints Order.getDetails() with color. The text itself stays plain
+    // because the same text is written to the receipt file.
+    private void printOrderDetails() {
+        for (String line : currentOrder.getDetails().split("\n")) {
+            if (line.startsWith("TOTAL")) {
+                System.out.println(GREEN + BOLD + line + RESET);
+            } else if (line.startsWith("----")) {
+                divider();
+            } else if (line.startsWith("Order time")) {
+                System.out.println(DIM + line + RESET);
+            } else {
+                System.out.println(line);
+            }
+        }
+    }
+
     // ========================================================
     // INPUT HELPERS: used by every screen
     // ========================================================
 
     // Asks until the user types a whole number between min and max.
-    private int readInt(String prompt, int min, int max) {
+    private int readInt(String text, int min, int max) {
         while (true) {
-            System.out.print(prompt);
+            prompt(text);
             String input = scanner.nextLine().trim();
             try {
                 int number = Integer.parseInt(input);
@@ -316,14 +349,14 @@ public class UserInterface {
             } catch (NumberFormatException e) {
                 // not a number, fall through to the message below
             }
-            System.out.printf("Please enter a number from %d to %d.%n", min, max);
+            error(String.format("Please enter a number from %d to %d.", min, max));
         }
     }
 
     // Asks a yes/no question. Returns true for y/yes.
-    private boolean readYesNo(String prompt) {
+    private boolean readYesNo(String text) {
         while (true) {
-            System.out.print(prompt + " (y/n): ");
+            prompt(text + " (y/n): ");
             String input = scanner.nextLine().trim().toLowerCase();
             if (input.equals("y") || input.equals("yes")) {
                 return true;
@@ -331,16 +364,17 @@ public class UserInterface {
             if (input.equals("n") || input.equals("no")) {
                 return false;
             }
-            System.out.println("Please type y or n.");
+            error("Please type y or n.");
         }
     }
 
     // Prints a numbered list and returns the item the user picked.
     // Example: chooseFromList("Pick a drink", Menu.getDrinkFlavors())
     private <T> T chooseFromList(String title, List<T> options) {
-        System.out.println(title + ":");
+        System.out.println();
+        System.out.println(BOLD + title + ":" + RESET);
         for (int i = 0; i < options.size(); i++) {
-            System.out.printf("  %d) %s%n", i + 1, options.get(i));
+            option(i + 1, String.valueOf(options.get(i)));
         }
         int choice = readInt("Choose: ", 1, options.size());
         return options.get(choice - 1);
